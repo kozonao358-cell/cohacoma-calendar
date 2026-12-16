@@ -59,8 +59,8 @@ button.del{color:var(--acc);border-color:transparent;padding:0 8px}
     <label for="fb">予定の文字サイズ <output id="ob"></output></label>
     <div class="rng"><button type="button" data-step="fb:-2" aria-label="予定を小さく">－</button><input id="fb" type="range" min="28" max="96" step="2"><button type="button" data-step="fb:2" aria-label="予定を大きく">＋</button></div>
     <label for="fm">「◯月」の文字サイズ <output id="om"></output></label>
-    <div class="rng"><button type="button" data-step="fm:-4" aria-label="月を小さく">－</button><input id="fm" type="range" min="60" max="240" step="4"><button type="button" data-step="fm:4" aria-label="月を大きく">＋</button></div>
-    <p class="hint">はじめは予定56・「◯月」120（PowerPointの28pt・60ptと同じ）。長い行は画像からはみ出さないよう自動で少し小さくなります。</p>
+    <div class="rng"><button type="button" data-step="fm:-4" aria-label="月を小さく">－</button><input id="fm" type="range" min="40" max="240" step="4"><button type="button" data-step="fm:4" aria-label="月を大きく">＋</button></div>
+    <p class="hint">はじめは予定56・「◯月」76。変えた大きさは、ほかの月にもそのまま使われます。長い行は画像からはみ出さないよう自動で少し小さくなります。</p>
   </div>
   <div class="acts"><button class="main" id="bSave" type="button">画像を保存</button></div>
   <p class="hint" id="msg">iPhoneでは、上の画像を長押し →「写真に保存」でも保存できます。</p>
@@ -104,15 +104,17 @@ let store={};try{store=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){stor
 const mkey=(y,m)=>y+'-'+String(m).padStart(2,'0');
 const blank=(y,m)=>({y,m,bg:PAL[0][1][m-1][1],pal:0,fm:120,fb:56,ev:[{t:'koha',d:'',h:'11時〜16時',n:''}]});
 const SAMPLE={y:2027,m:1,bg:'#E6EEF7',pal:0,fm:120,fb:56,ev:[{t:'heian',d:'10',h:'',n:''},{t:'koha',d:'17',h:'11時〜16時',n:''},{t:'nara',d:'23, 24',h:'',n:''}]};
+/* 文字サイズは全部の月で共通 */
+const Z=Object.assign({fm:76,fb:56},store.size||{});
 let S=store.last&&store[store.last]?store[store.last]:JSON.parse(JSON.stringify(SAMPLE));
-function save(){try{const k=mkey(S.y,S.m);store[k]=S;store.last=k;localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function save(){try{const k=mkey(S.y,S.m);store[k]=S;store.last=k;store.size=Z;localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 
 const days=(str,max)=>{const out=new Set();String(str||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[〜～ー－]/g,'-').split(/[,、・\s]+/).forEach(t=>{const m=t.match(/^(\d+)(?:-(\d+))?$/);if(!m)return;const a=+m[1],b=m[2]?+m[2]:a;for(let d=Math.min(a,b);d<=Math.max(a,b);d++)if(d>=1&&d<=max)out.add(d)});return[...out].sort((a,b)=>a-b)};
 
 function lines(){
  const nd=new Date(S.y,S.m,0).getDate();
  const list=S.ev.map(e=>({e,ds:days(e.d,nd)})).filter(x=>x.ds.length).sort((a,b)=>a.ds[0]-b.ds[0]);
- const L=[{t:S.m+'月',big:1},{gap:1}];
+ const L=[{t:S.m+'月',big:1},{gap:2}];
  list.forEach((x,i)=>{
   const name=x.e.t=='etc'?(x.e.n||'').trim():TYPES.find(t=>t[0]==x.e.t)[1];
   L.push({t:x.ds.map(d=>d+'日（'+WD[new Date(S.y,S.m-1,d).getDay()]+'）').join('　')});
@@ -125,8 +127,8 @@ const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif';
 function draw(){
  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  x.fillStyle=S.bg;x.fillRect(0,0,W,H);
- const L=lines(),fm=+S.fm||120,fb=+S.fb||56,lh=fb*1.32;
- const hOf=l=>l.big?fm*1.25:l.gap?lh*0.9:lh;
+ const L=lines(),fm=+Z.fm||76,fb=+Z.fb||56,lh=fb*1.32;
+ const hOf=l=>l.big?fm*1.25:l.gap==2?lh*1.9:l.gap?lh*0.9:lh;
  const total=L.reduce((s,l)=>s+hOf(l),0);let y=(H-total)/2;
  x.fillStyle='#333333';x.textAlign='center';x.textBaseline='middle';
  L.forEach(l=>{const h=hOf(l);if(l.t){let s=l.big?fm:fb;x.font='400 '+s+'px '+FONT;while(x.measureText(l.t).width>W-120&&s>20){s-=2;x.font='400 '+s+'px '+FONT}x.fillText(l.t,W/2,y+h/2)}y+=h});
@@ -154,9 +156,9 @@ function drawPal(){
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.pal=+b.dataset.p;S.bg=PAL[S.pal][1][S.m-1][1];drawPal();render()});
 $('sw').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;S.bg=b.dataset.c;drawPal();render()});
 $('cc').addEventListener('input',e=>{S.bg=e.target.value;drawPal();render()});
-const syncSz=()=>{$('fm').value=S.fm;$('fb').value=S.fb;$('om').textContent=S.fm;$('ob').textContent=S.fb};
-['fm','fb'].forEach(id=>$(id).addEventListener('input',()=>{S[id]=+$(id).value;syncSz();render()}));
-document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const[k,d]=b.dataset.step.split(':'),i=$(k);S[k]=Math.min(+i.max,Math.max(+i.min,(+S[k]||+i.value)+ +d));syncSz();render()});
+const syncSz=()=>{$('fm').value=Z.fm;$('fb').value=Z.fb;$('om').textContent=Z.fm;$('ob').textContent=Z.fb};
+['fm','fb'].forEach(id=>$(id).addEventListener('input',()=>{Z[id]=+$(id).value;syncSz();render()}));
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const[k,d]=b.dataset.step.split(':'),i=$(k);Z[k]=Math.min(+i.max,Math.max(+i.min,(+Z[k]||+i.value)+ +d));syncSz();render()});
 
 function fill(){$('yr').value=S.y;$('mo').value=S.m;syncSz();drawEv();drawPal();render()}
 function goMonth(){const y=+$('yr').value||S.y,m=+$('mo').value;save();const k=mkey(y,m);
