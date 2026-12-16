@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>コハコマ 予定カレンダー</title>
+<meta name="claude:search" content="インスタグラム投稿用の月間予定画像を作るシンプルなツール。月と予定の日付を入れ、季節の淡い背景色を選ぶと、文字だけの縦長カレンダー画像（1080×1350）ができ、PNGで保存できる。スマホでも使える予定表メーカー。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3f1,#17181b);--panel:light-dark(#fff,#222328);--ink:light-dark(#3a3434,#ebe8e6);--sub:light-dark(#7a706e,#a9a3a0);--line:light-dark(#e2dbd8,#3a3b41);--acc:#c9718a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(4vw,16px) 6px}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.1;margin:0}
+header p{margin:6px 0 0;color:var(--sub);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:18px;padding:12px max(4vw,16px) 40px;align-items:start;max-width:1100px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.pv{position:sticky;top:12px;display:grid;gap:10px}
+@media(max-width:820px){.pv{position:static}}
+#img{display:block;width:100%;max-width:520px;margin:0 auto;border-radius:10px;box-shadow:0 2px 14px #0002;aspect-ratio:4/5;background:#eee}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hint{font-size:13px;color:var(--sub);margin:4px 0 0}
+#msg{text-align:center}
+.ctl{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h2{font-size:16px;margin:0 0 8px}
+label{display:block;font-size:14px;color:var(--sub);margin:8px 0 4px}
+input,select{font:16px/1.4 inherit;font-family:inherit;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:light-dark(#fff,#18191d);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.del{color:var(--acc);border-color:transparent;padding:0 8px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{min-height:36px;font-size:13px;padding:0 10px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.sw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.sw button{padding:4px 2px;min-height:58px;border:2px solid #0001;border-radius:10px;color:#3a3434;font-size:12px;line-height:1.25;display:grid;place-items:center}
+.sw button b{font-size:14px}
+.sw button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+@media(max-width:420px){.sw{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.own{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px;color:var(--sub)}
+.own input{width:56px;height:44px;padding:2px}
+.ev{border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}
+.ev:first-child{border-top:0;margin-top:0;padding-top:0}
+.evh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px}
+.sz{padding:10px 14px}.sz label{margin-top:2px}.rng{display:flex;gap:8px;align-items:center}.rng input{flex:1;padding:0;border:0;min-height:44px;accent-color:var(--acc);background:none}.rng button{width:44px;padding:0;font-size:20px;flex:none}output{font-weight:700;color:var(--ink)}
+.ev .row{grid-template-columns:1.3fr 1fr}
+</style>
+</head>
+<body>
+<header><h1>コハコマ 予定カレンダー</h1><p>月と予定を入れて背景色を選ぶと、インスタ用の画像（1080×1350）ができます。入力内容はこの端末に月ごとに残ります。</p></header>
+<main>
+<section class="pv">
+  <img id="img" alt="できあがったカレンダー画像">
+  <div class="card sz">
+    <label for="fb">予定の文字サイズ <output id="ob"></output></label>
+    <div class="rng"><button type="button" data-step="fb:-2" aria-label="予定を小さく">－</button><input id="fb" type="range" min="28" max="96" step="2"><button type="button" data-step="fb:2" aria-label="予定を大きく">＋</button></div>
+    <label for="fm">「◯月」の文字サイズ <output id="om"></output></label>
+    <div class="rng"><button type="button" data-step="fm:-4" aria-label="月を小さく">－</button><input id="fm" type="range" min="60" max="240" step="4"><button type="button" data-step="fm:4" aria-label="月を大きく">＋</button></div>
+    <p class="hint">はじめは予定56・「◯月」120（PowerPointの28pt・60ptと同じ）。長い行は画像からはみ出さないよう自動で少し小さくなります。</p>
+  </div>
+  <div class="acts"><button class="main" id="bSave" type="button">画像を保存</button></div>
+  <p class="hint" id="msg">iPhoneでは、上の画像を長押し →「写真に保存」でも保存できます。</p>
+</section>
+<section class="ctl">
+  <div class="card">
+    <h2>月</h2>
+    <div class="row">
+      <div><label for="yr">年</label><input id="yr" type="number" inputmode="numeric"></div>
+      <div><label for="mo">月</label><select id="mo"></select></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>予定</h2>
+    <div id="evs"></div>
+    <p class="hint">日にちは「23, 24」のように区切ると複数日になります。曜日は自動で入り、日付の早い順に並びます。</p>
+    <button id="add" type="button" style="margin-top:8px">＋ 予定を追加</button>
+  </div>
+  <div class="card">
+    <h2>背景色</h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="sw" id="sw"></div>
+    <div class="own"><input id="cc" type="color" aria-label="好きな色を選ぶ"><span>好きな色を自由に選ぶ</span></div>
+  </div>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WD=['日','月','火','水','木','金','土'];
+const TYPES=[['koha','コハコマ','11時〜16時'],['heian','平安蚤の市',''],['nara','奈良蚤の市',''],['etc','その他','']];
+const PAL=[
+ ['季節の花と空',[['雪空ブルー','#E6EEF7'],['紅梅ピンク','#F7E3EC'],['さくら','#FCEEF2'],['若葉','#EEF5E1'],['新緑ミント','#E3F2EA'],['あじさい','#E8E6F5'],['みずいろ','#E0F1F6'],['ひまわり','#FFF3D2'],['ききょう','#EFE7F6'],['コスモス','#FBE6E4'],['もみじ','#F8E1D6'],['いつものピンク','#FBDEFE']]],
+ ['和の色',[['鴇色','#F9E4E3'],['鶯色','#ECEFD9'],['桃色','#FBE3E8'],['若草色','#EAF3D7'],['菖蒲色','#E9E3F1'],['水浅葱','#DCEFEF'],['白藍','#DFEDF4'],['刈安','#FBF3CF'],['藤色','#ECE6F3'],['柿色','#FBE6D6'],['朽葉','#F5E3D6'],['銀鼠','#E8E9EB']]],
+ ['くすみパステル',[['スモーキーブルー','#E2E6EC'],['ダスティローズ','#EEDFE3'],['グレージュピンク','#F1E4E6'],['セージ','#E5EADC'],['ユーカリ','#DDE8E2'],['ラベンダーグレー','#E2E0EA'],['ミストブルー','#DCE6EA'],['ミモザ','#F0E8CF'],['モーヴ','#E6E0E8'],['アプリコット','#EFE1DA'],['ミルクココア','#E8DDD6'],['モミの木','#DFE5E0']]],
+ ['誕生石',[['ガーネット','#F6E1E3'],['アメジスト','#ECE3F4'],['アクアマリン','#DFF1F2'],['ダイヤモンド','#EEF1F5'],['エメラルド','#DDF0E5'],['ムーンストーン','#ECEDF3'],['ルビー','#FADDE3'],['ペリドット','#EDF5D8'],['サファイア','#DFE6F5'],['オパール','#F6E8F0'],['トパーズ','#FCEED3'],['ターコイズ','#DAF0F0']]],
+ ['旬の果物とおやつ',[['みかん','#FDEBD3'],['いちご','#FBE0E4'],['さくら餅','#FCE8EE'],['よもぎ餅','#E7EFDB'],['メロン','#E6F2DA'],['ブルーベリー','#E4E5F4'],['ラムネ','#DDF0F7'],['レモン','#FFF6D0'],['ぶどう','#ECE2F0'],['栗きんとん','#F9EDD3'],['りんご','#F8E1DD'],['抹茶ラテ','#E3ECDC']]]];
+const KEY='cohacoma-cal-v1';
+let store={};try{store=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){store={}}
+const mkey=(y,m)=>y+'-'+String(m).padStart(2,'0');
+const blank=(y,m)=>({y,m,bg:PAL[0][1][m-1][1],pal:0,fm:120,fb:56,ev:[{t:'koha',d:'',h:'11時〜16時',n:''}]});
+const SAMPLE={y:2027,m:1,bg:'#E6EEF7',pal:0,fm:120,fb:56,ev:[{t:'heian',d:'10',h:'',n:''},{t:'koha',d:'17',h:'11時〜16時',n:''},{t:'nara',d:'23, 24',h:'',n:''}]};
+let S=store.last&&store[store.last]?store[store.last]:JSON.parse(JSON.stringify(SAMPLE));
+function save(){try{const k=mkey(S.y,S.m);store[k]=S;store.last=k;localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+
+const days=(str,max)=>{const out=new Set();String(str||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[〜～ー－]/g,'-').split(/[,、・\s]+/).forEach(t=>{const m=t.match(/^(\d+)(?:-(\d+))?$/);if(!m)return;const a=+m[1],b=m[2]?+m[2]:a;for(let d=Math.min(a,b);d<=Math.max(a,b);d++)if(d>=1&&d<=max)out.add(d)});return[...out].sort((a,b)=>a-b)};
+
+function lines(){
+ const nd=new Date(S.y,S.m,0).getDate();
+ const list=S.ev.map(e=>({e,ds:days(e.d,nd)})).filter(x=>x.ds.length).sort((a,b)=>a.ds[0]-b.ds[0]);
+ const L=[{t:S.m+'月',big:1},{gap:1}];
+ list.forEach((x,i)=>{
+  const name=x.e.t=='etc'?(x.e.n||'').trim():TYPES.find(t=>t[0]==x.e.t)[1];
+  L.push({t:x.ds.map(d=>d+'日（'+WD[new Date(S.y,S.m-1,d).getDay()]+'）').join('　')});
+  L.push({t:name+((x.e.h||'').trim()?'　'+x.e.h.trim():'')});
+  if(i<list.length-1)L.push({gap:1});
+ });
+ return L}
+
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif';
+function draw(){
+ const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.fillStyle=S.bg;x.fillRect(0,0,W,H);
+ const L=lines(),fm=+S.fm||120,fb=+S.fb||56,lh=fb*1.32;
+ const hOf=l=>l.big?fm*1.25:l.gap?lh*0.9:lh;
+ const total=L.reduce((s,l)=>s+hOf(l),0);let y=(H-total)/2;
+ x.fillStyle='#333333';x.textAlign='center';x.textBaseline='middle';
+ L.forEach(l=>{const h=hOf(l);if(l.t){let s=l.big?fm:fb;x.font=(l.big?'700 ':'400 ')+s+'px '+FONT;while(x.measureText(l.t).width>W-120&&s>20){s-=2;x.font=(l.big?'700 ':'400 ')+s+'px '+FONT}x.fillText(l.t,W/2,y+h/2)}y+=h});
+ return c}
+let cur=null;
+function render(){cur=draw();$('img').src=cur.toDataURL('image/png');save()}
+
+/* form */
+for(let m=1;m<=12;m++)$('mo').insertAdjacentHTML('beforeend',`<option value="${m}">${m}月</option>`);
+function drawEv(){$('evs').innerHTML=S.ev.map((e,i)=>`<div class="ev" data-i="${i}">
+ <div class="evh"><span>予定 ${i+1}</span><button type="button" class="del" data-del="${i}">削除</button></div>
+ <div class="row"><div><label>種類</label><select data-k="t">${TYPES.map(t=>`<option value="${t[0]}"${e.t==t[0]?' selected':''}>${t[1]}</option>`).join('')}</select></div>
+ <div><label>日にち</label><input data-k="d" inputmode="numeric" placeholder="例：23, 24" value="${esc(e.d)}"></div></div>
+ ${e.t=='etc'?`<label>予定の名前</label><input data-k="n" placeholder="例：恵文社" value="${esc(e.n||'')}">`:''}
+ <label>時間など（空欄でもOK）</label><input data-k="h" placeholder="例：11時〜16時" value="${esc(e.h||'')}"></div>`).join('')}
+$('evs').addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(!k)return;const i=+t.closest('.ev').dataset.i;S.ev[i][k]=t.value;
+ if(k=='t'){const ty=TYPES.find(x=>x[0]==t.value);S.ev[i].h=ty[2];drawEv()}render()});
+$('evs').addEventListener('click',ev=>{const b=ev.target.closest('[data-del]');if(!b)return;S.ev.splice(+b.dataset.del,1);drawEv();render()});
+$('add').onclick=()=>{S.ev.push({t:'heian',d:'',h:'',n:''});drawEv();render();const l=document.querySelector('.ev:last-child input[data-k=d]');l&&l.focus()};
+
+function drawPal(){
+ $('tabs').innerHTML=PAL.map((p,i)=>`<button type="button" data-p="${i}" aria-pressed="${i==S.pal}">${esc(p[0])}</button>`).join('');
+ $('sw').innerHTML=PAL[S.pal][1].map((c,i)=>`<button type="button" data-c="${c[1]}" aria-pressed="${c[1].toLowerCase()==S.bg.toLowerCase()}" style="background:${c[1]}"><span><b>${i+1}月</b><br>${esc(c[0])}</span></button>`).join('');
+ $('cc').value=S.bg}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.pal=+b.dataset.p;S.bg=PAL[S.pal][1][S.m-1][1];drawPal();render()});
+$('sw').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;S.bg=b.dataset.c;drawPal();render()});
+$('cc').addEventListener('input',e=>{S.bg=e.target.value;drawPal();render()});
+const syncSz=()=>{$('fm').value=S.fm;$('fb').value=S.fb;$('om').textContent=S.fm;$('ob').textContent=S.fb};
+['fm','fb'].forEach(id=>$(id).addEventListener('input',()=>{S[id]=+$(id).value;syncSz();render()}));
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const[k,d]=b.dataset.step.split(':'),i=$(k);S[k]=Math.min(+i.max,Math.max(+i.min,(+S[k]||+i.value)+ +d));syncSz();render()});
+
+function fill(){$('yr').value=S.y;$('mo').value=S.m;syncSz();drawEv();drawPal();render()}
+function goMonth(){const y=+$('yr').value||S.y,m=+$('mo').value;save();const k=mkey(y,m);
+ S=store[k]?store[k]:blank(y,m);S.pal=S.pal||0;fill()}
+$('yr').addEventListener('change',goMonth);$('mo').addEventListener('change',goMonth);
+
+let dl=null;
+$('bSave').onclick=async()=>{const name=`cohacoma_${S.y}_${String(S.m).padStart(2,'0')}.png`;const M=t=>$('msg').textContent=t;
+ const b=await new Promise(r=>cur.toBlob(r,'image/png'));
+ if(dl){try{await dl.save({filename:name,data:b});M(name+' を保存しました')}catch(e){M(e&&e.code=='declined'?'保存を取りやめました':'保存できませんでした。画像を長押し →「写真に保存」をお試しください')}return}
+ /* Claudeの外（Safariなど）：iPhoneは共有シート→「画像を保存」、パソコンはダウンロード */
+ try{const f=new File([b],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});M('共有シートの「画像を保存」で写真に保存できます');return}}
+ catch(e){if(e&&e.name=='AbortError'){M('保存を取りやめました');return}}
+ try{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);M(name+' をダウンロードしました（見つからないときは画像を長押し →「写真に保存」）')}
+ catch(e){M('上の画像を長押し →「写真に保存」で保存してください')}};
+fill();
+document.fonts&&document.fonts.load('700 40px "Zen Kaku Gothic New"').then(()=>document.fonts.load('400 40px "Zen Kaku Gothic New"')).then(render).catch(()=>{});
+(async()=>{try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){dl=null}})();
+}
+</script>
+</body>
+</html>
